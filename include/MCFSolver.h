@@ -590,7 +590,9 @@ public:
 
 /*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
 
- bool has_dual_direction( void ) override { return( true ); }
+ /// no dual direction is provided [see get_dual_direction()]
+
+ bool has_dual_direction( void ) override { return( false ); }
 
 /*--------------------------------------------------------------------------*/
  /// write the current direction in the x ColVariable of the MCFBlock
@@ -641,7 +643,8 @@ public:
   * meant to say "only save/map the primal information". In all other cases,
   * the direction (cut) is saved.
   *
-  * Or, rather, THIS SHOULD BE DONE, BUT THE METHOD IS NOT IMPLEMENTED yet. */
+  * Or, rather, THIS SHOULD BE DONE, BUT THE METHOD IS NOT IMPLEMENTED yet:
+  * it throws, and has_dual_direction() returns false. */
 
  void get_dual_direction( Configuration * dirc = nullptr ) override
  {
@@ -650,7 +653,7 @@ public:
    return;
 
   throw( std::logic_error(
-		   "MCFSolver::get_dual_direction() not implemented yet" ) );
+		   "MCFSolver::get_dual_direction: not implemented yet" ) );
 
   // TODO: implement using MCFC::MCFGetUnfCut()
   // anyway, unsure if any current :MCFClass properly implemente the latter

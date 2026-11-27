@@ -24,6 +24,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that `SMSpp_BASH` finds, with the testers named by `$<TARGET_FILE>`, on
   every system
 
+### Fixed
+
+- `MCFSolver::has_dual_direction()` returns `false`, as
+  `get_dual_direction()` is not implemented and throws
+
 ## [0.5.0] - 2026-11-16
 
 ### Fixed
