@@ -7,7 +7,8 @@
  * Reads a MCF instance in DIMACS format into a MCFBlock, then applies to it
  * each of the BlockSolverConfig given in turn, and after each of them
  * computes every Solver registered to the MCFBlock and checks that it
- * returns the status given (ok or infeasible); so, the first one registers
+ * returns the status given (ok or infeasible), and that on an infeasible
+ * instance it has no direction to give; so, the first one registers
  * the Solver, the following ones, differential, change their parameters
  * once the instance is loaded. The instances are those on which a
  * :MCFClass may take the rounding of the reduced costs for a violation and
@@ -95,12 +96,18 @@ int main( int argc , char ** argv )
    int rtrn = s->compute();
    std::cout << "[" << argv[ 1 ] << " " << argv[ i ] << " "
              << s->classname() << "]: " << rtrn;
-   if( rtrn == status )
-    std::cout << " OK" << std::endl;
-   else {
-    std::cout << " KO, expected " << status << std::endl;
+   if( ( rtrn == status ) && ( status == Solver::kInfeasible ) &&
+       s->has_var_direction() ) {
+    std::cout << " KO, a direction of an infeasible MCF" << std::endl;
     passed = false;
     }
+   else
+    if( rtrn == status )
+     std::cout << " OK" << std::endl;
+    else {
+     std::cout << " KO, expected " << status << std::endl;
+     passed = false;
+     }
    }
   }
 

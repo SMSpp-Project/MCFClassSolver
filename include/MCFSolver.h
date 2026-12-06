@@ -586,7 +586,11 @@ public:
 
 /*--------------------------------------------------------------------------*/
 
- bool has_var_direction( void ) override { return( true ); }
+ /// a direction exists only if the MCF is unbounded, not if it is unfeasible
+
+ bool has_var_direction( void ) override {
+  return( this->MCFC::MCFGetStatus() == MCFClass::kUnbounded );
+  }
 
 /*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
 

@@ -29,6 +29,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `MCFSolver::has_dual_direction()` returns `false`, as
   `get_dual_direction()` is not implemented and throws
 
+- `MCFSolver::has_var_direction()` is true only if the MCF is unbounded: it
+  was always true, so that a `LagBFunction` whose MCF was unfeasible asked
+  for a direction and `get_var_direction()` threw, there being no cycle
+
 ## [0.5.0] - 2026-11-16
 
 ### Fixed
