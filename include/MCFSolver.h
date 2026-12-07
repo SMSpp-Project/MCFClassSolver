@@ -467,6 +467,20 @@ public:
    return;
 
   auto MCFB = static_cast< MCFBlock * >( f_Block );
+
+  if( MCFB->is_restricted() ) {  // only the arcs that carry flow
+   MCFBlock::Vec_FNumber X( MCFB->get_NArcs() );
+   std::vector< MCFClass::Index > nms( MCFB->get_NArcs() + 1 );
+   this->MCFGetX( X.data() , nms.data() );
+   std::vector< std::pair< MCFBlock::Index , MCFBlock::FNumber > > sol;
+   for( MCFClass::Index k = 0 ; nms[ k ] < Inf< MCFClass::Index >() ; ++k )
+    if( X[ k ] != 0 )
+     sol.emplace_back( nms[ k ] , X[ k ] );
+   std::sort( sol.begin() , sol.end() );
+   MCFB->set_x_sparse( std::move( sol ) );
+   return;
+   }
+
   MCFBlock::Vec_FNumber X( MCFB->get_NArcs() );
   this->MCFGetX( X.data() );
   MCFB->set_x( X.begin() );

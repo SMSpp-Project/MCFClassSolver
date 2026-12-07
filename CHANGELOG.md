@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `MCFSolver` writes in a restricted `MCFBlock` [see
+  `MCFBlock::is_restricted()`] the sparse solution of the arcs that carry
+  flow
+
 ### Changed
 
 - the makefiles give the shared library of the module by default, a DLL on
