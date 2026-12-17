@@ -81,7 +81,8 @@ namespace SMSpp_di_unipi_it
  *   kCandidateListPivot = 2, the candidate list rule), kNumCandList [0] and
  *   kHotListSize [0], the number of candidate lists and the size of the hot
  *   list of the latter, 0 meaning that MCFSimplex chooses them by the number
- *   of arcs (below 10000, up to 100000, above);
+ *   of arcs for the primal simplex (below 10000, up to 100000, above) and
+ *   by that of nodes for the dual one (below 10000 or not);
  *
  * - MCFSolver< RelaxIV >: the relaxation method of D.P. Bertsekas, P.
  *   Tseng, "Relaxation methods for minimum cost ordinary and generalized
@@ -117,9 +118,12 @@ namespace SMSpp_di_unipi_it
  *
  * All of them have the int parameter kReopt [MCFClass::kYes], kYes for
  * starting the next compute() from the last optimal solution and kNo for
- * starting from scratch, and the string parameter strDMXFile [""], the name
- * of a file to which compute() writes the instance in DIMACS format before
- * solving it (nothing if empty). The tolerances are described in "Other
+ * starting from scratch; however, the value in force is that of the
+ * :MCFClass until kReopt is set, by set_par() or by a ComputeConfig that
+ * lists it or has f_diff == false, and MCFSimplex is constructed with kNo.
+ * They also have the string parameter strDMXFile [""], the name of a file
+ * to which compute() writes the instance in DIMACS format before solving
+ * it (nothing if empty). The tolerances are described in "Other
  * initializations" below. */
 
 template< typename MCFC >

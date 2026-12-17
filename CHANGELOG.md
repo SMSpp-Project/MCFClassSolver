@@ -31,6 +31,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- the Doxygen of `MCFSolver` says how `kNumCandList` and `kHotListSize`
+  at 0 are chosen, and that the value of `kReopt` in force is that of the
+  `:MCFClass` until it is set (`MCFSimplex` is constructed with `kNo`)
+
 - `MCFSolver< MCFCplex >::int_par_str2idx( "kQPMethod" )` returns
   `intLastParCDAS + 1`, the index that `int_par_idx2str()` and
   `get_dflt_int_par()` give to `kQPMethod`, as the other `MCFSolver` do: it
