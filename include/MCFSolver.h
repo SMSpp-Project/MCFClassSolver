@@ -65,7 +65,62 @@ namespace SMSpp_di_unipi_it
  * This is only a relatively thin wrapper class around solvers under the
  * MCFClass interface. To avoid a pointer to an internal object, the class is
  * template over the underlying :MCFClass object, which implies that most of
- * the code is in the header file. */
+ * the code is in the header file. The interface, and the reoptimization
+ * after a change of the costs that kReopt asks for, are those of A.
+ * Frangioni, A. Manca, "A computational study of cost reoptimization for
+ * min-cost flow problems", INFORMS Journal on Computing 18(1), 61-70, 2006,
+ * doi:10.1287/ijoc.1040.0081. The MCFSolver< MCFC > registered in the
+ * factory, each if the module is built with its :MCFClass, are
+ *
+ * - MCFSolver< MCFSimplex >: the primal and dual network simplex methods,
+ *   with the extra int parameters kAlgPrimal [MCFClass::kYes], kYes for
+ *   the primal network simplex and kNo for the dual one, kAlgPricing
+ *   [MCFSimplex::kCandidateListPivot], the pricing rule (kDantzig = 0, the
+ *   most violated dual constraint, only with the primal simplex,
+ *   kFirstEligibleArc = 1, the first eligible arc in round-robin, and
+ *   kCandidateListPivot = 2, the candidate list rule), kNumCandList [0] and
+ *   kHotListSize [0], the number of candidate lists and the size of the hot
+ *   list of the latter, 0 meaning that MCFSimplex chooses them by the number
+ *   of arcs (below 10000, up to 100000, above);
+ *
+ * - MCFSolver< RelaxIV >: the relaxation method of D.P. Bertsekas, P.
+ *   Tseng, "Relaxation methods for minimum cost ordinary and generalized
+ *   network flow problems", Operations Research 36(1), 93-114, 1988,
+ *   doi:10.1287/opre.36.1.93, in the RELAX-IV code of D.P. Bertsekas, P.
+ *   Tseng, MIT LIDS report P-2276, 1994, with the extra int parameter
+ *   kAuction [MCFClass::kYes], kYes for the auction / shortest paths
+ *   initialization and kNo for the one by single-node relaxation iterations;
+ *   kYes is accepted only if RelaxIV is compiled with AUCTION == 1, as
+ *   RelaxIV::SetPar() throws otherwise;
+ *
+ * - MCFSolver< CS2 >: the cost scaling push-relabel method of A.V.
+ *   Goldberg, "An efficient implementation of a scaling minimum-cost flow
+ *   algorithm", Journal of Algorithms 22(1), 1-29, 1997,
+ *   doi:10.1006/jagm.1995.0805, with no extra parameter;
+ *
+ * - MCFSolver< MCFZIB >: the network simplex method of A. Löbel, "Solving
+ *   large-scale real-world minimum-cost flow problems by a network simplex
+ *   method", ZIB preprint SC-96-07, 1996, with no extra parameter;
+ *
+ * - MCFSolver< MCFCplex >: the network simplex method of CPLEX, with the
+ *   extra int parameter kQPMethod [MCFClass::kYes, i.e., 1], the algorithm
+ *   of CPLEX for a quadratic MCF (MCFCplex::QPMethod: 0 automatic, 1 primal
+ *   simplex, 2 dual simplex, 3 network simplex, 4 barrier);
+ *
+ * - MCFSolver< SPTree >: the shortest path tree algorithms, for the
+ *   uncapacitated MCF with one source node, with the extra int parameter
+ *   kNegCycl
+ *   [SPTree::kNoNegCst], what the costs may give: no negative cost
+ *   (kNoNegCst), negative costs but no negative cycle (kNoNegCycl), or
+ *   possibly a negative cycle (kMayNegCycl), the only value with which a
+ *   negative cycle is found and reported as kUnbounded.
+ *
+ * All of them have the int parameter kReopt [MCFClass::kYes], kYes for
+ * starting the next compute() from the last optimal solution and kNo for
+ * starting from scratch, and the string parameter strDMXFile [""], the name
+ * of a file to which compute() writes the instance in DIMACS format before
+ * solving it (nothing if empty). The tolerances are described in "Other
+ * initializations" below. */
 
 template< typename MCFC >
 class MCFSolver : public CDASolver , private MCFC {

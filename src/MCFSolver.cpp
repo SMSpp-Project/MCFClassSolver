@@ -466,7 +466,7 @@ Solver::idx_type MCFSolver< MCFCplex >::int_par_str2idx(
  if( name == "kReopt" )
   return( intLastParCDAS );
  if( name == "kQPMethod" )
-  return( kQPMethod + 1 );
+  return( intLastParCDAS + 1 );
 
  return( CDASolver::int_par_str2idx( name ) );
  }

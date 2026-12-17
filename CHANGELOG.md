@@ -24,7 +24,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   that `SMSpp_BASH` finds, with the testers named by `$<TARGET_FILE>`, on
   every system
 
+- the Doxygen of `MCFSolver` lists the registered `MCFSolver< MCFC >` with
+  the source of each algorithm, their extra parameters with values and
+  defaults (`kAlgPrimal`, `kAlgPricing`, `kNumCandList`, `kHotListSize`,
+  `kAuction`, `kQPMethod`, `kNegCycl`), `kReopt` and `strDMXFile`
+
 ### Fixed
+
+- `MCFSolver< MCFCplex >::int_par_str2idx( "kQPMethod" )` returns
+  `intLastParCDAS + 1`, the index that `int_par_idx2str()` and
+  `get_dflt_int_par()` give to `kQPMethod`, as the other `MCFSolver` do: it
+  returned `MCFCplex::kQPMethod + 1`, a parameter of `MCFClass` that is the
+  same number only because `MCFClass` and `CDASolver` have 6 `int`
+  parameters each before their first free value
 
 - `MCFSolver::has_dual_direction()` returns `false`, as
   `get_dual_direction()` is not implemented and throws
