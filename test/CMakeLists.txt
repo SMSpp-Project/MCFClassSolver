@@ -16,15 +16,23 @@
 # whole [see SMSppModule.cmake of SMS++].
 smspp_keep_modules()
 
-# ----- MCFClassSolver_test and MCFClassSolver_tolerance_test --------------- #
+# ----- MCFClassSolver_test, _tolerance_test and _defaults_test ------------- #
 add_executable(${modName}_test test.cpp)
 add_executable(${modName}_tolerance_test test_tolerance.cpp)
+add_executable(${modName}_defaults_test test_defaults.cpp)
 
-foreach (_exe ${modName}_test ${modName}_tolerance_test)
+foreach (_exe ${modName}_test ${modName}_tolerance_test
+              ${modName}_defaults_test)
     target_link_libraries(${_exe} PRIVATE SMS++::MCFClassSolver)
 
     smspp_copy_runtime(${_exe})
 endforeach ()
+
+# the tester makes MCFSolver< MCFCplex > by itself, which is in a plugin of
+# its own with the shared libraries [see ../CMakeLists.txt]
+if (TARGET SMS++::MCFCplexSolver)
+    target_link_libraries(${modName}_test PRIVATE SMS++::MCFCplexSolver)
+endif ()
 
 # the netCDF instances dmx2nc4 writes out of those of data/dmx, when the tests
 # that read them are run [see the CMakeLists.txt of MCFBlock]; the lock is that
@@ -62,6 +70,11 @@ foreach (_inst infeas-frac-3 infeas-frac-4)
                      MCFBSCfg-tol.txt MCFBSCfg-tol-dual.txt
              WORKING_DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR})
 endforeach ()
+
+# The flags kReopt and kAuction of each MCFSolver declared as default are those
+# of a fresh object, and resetting it to the defaults neither throws nor
+# changes them
+add_test(NAME ${modName}_defaults_test COMMAND ${modName}_defaults_test)
 
 # ----- the label of this module's tests ------------------------------------ #
 

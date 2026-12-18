@@ -21,8 +21,6 @@
  *
  * - HAVE_CSCL2      for the CS2 class
  *
- * - HAVE_CPLEX      for the MCFCplex class
- *
  * - HAVE_MFSMX      for the MCFSimplex class
  *
  * - HAVE_MFZIB      for the MCFZIB class
@@ -31,6 +29,9 @@
  *
  * - HAVE_SPTRE      for the SPTree class; note that SPTree cannot solve
  *                   most MCF instances, except those with SPT structure.
+ *
+ * MCFSolver< MCFCplex > is in MCFCplexSolver.cpp, which goes in a library
+ * of its own, the only one that links CPLEX.
  */
 /*--------------------------------------------------------------------------*/
 /*------------------------------ INCLUDES ----------------------------------*/
@@ -40,10 +41,6 @@
 
 #ifdef HAVE_CSCL2
  #include "CS2.h"
-#endif
-
-#ifdef HAVE_CPLEX
- #include "MCFCplex.h"
 #endif
 
 #ifdef HAVE_MFSMX
@@ -82,10 +79,6 @@ SMSpp_define_force_load( MCFClassSolver );
 
 #ifdef HAVE_CSCL2
  SMSpp_insert_in_factory_cpp_0_t( MCFSolver< CS2 > );
-#endif
-
-#ifdef HAVE_CPLEX
- SMSpp_insert_in_factory_cpp_0_t( MCFSolver< MCFCplex > );
 #endif
 
 #ifdef HAVE_MFSMX
@@ -197,7 +190,8 @@ Solver::idx_type MCFSolver< MCFSimplex >::get_num_dbl_par( void ) const { }
 template<>
 int MCFSolver< MCFSimplex >::get_dflt_int_par( idx_type par ) const
 {
- static const std::array< int , 5 > my_dflt_int_par = { MCFClass::kYes ,
+ // kReopt is kNo, as MCFSimplex is constructed [see MCFSimplex.h]
+ static const std::array< int , 5 > my_dflt_int_par = { MCFClass::kNo ,
 		  MCFClass::kYes , MCFSimplex::kCandidateListPivot , 0 , 0 };
 
  return( par >= intLastParCDAS ? my_dflt_int_par[ par - intLastParCDAS ]
@@ -263,7 +257,8 @@ const std::string & MCFSolver< MCFSimplex >::dbl_par_idx2str( idx_type idx )
 /*
  * RelaxIV has the following extra parameters:
  *
- * - kAuction     the auction/shortest paths initialization is used
+ * - kAuction     the auction/shortest paths initialization is used, kNo
+ *                by default
  *
  * These are all "int" parameters, hence the "double" versions only issue the
  * method of the base CDASolver class, and therefore need not be defined. */
@@ -330,8 +325,10 @@ Solver::idx_type MCFSolver< RelaxIV >::get_num_dbl_par( void ) const { }
 template<>
 int MCFSolver< RelaxIV >::get_dflt_int_par( const idx_type par ) const
 {
+ // kAuction is kNo, as RelaxIV is constructed, and the only value allowed
+ // if it is compiled without the auction initialization (AUCTION == 0)
  static const std::array< int , 2 > my_dflt_int_par = { MCFClass::kYes ,
-						        MCFClass::kYes };
+						        MCFClass::kNo };
 
  return( par >= intLastParCDAS ? my_dflt_int_par[ par - intLastParCDAS ]
 	                       : CDASolver::get_dflt_int_par( par ) );
@@ -380,121 +377,6 @@ template<>
 const std::string & MCFSolver< RelaxIV >::dbl_par_idx2str( idx_type idx )
  const { }
  */
-
-#endif
-
-/*--------------------------------------------------------------------------*/
-/* Managing parameters for CPLEX -------------------------------------------*/
-
-#ifdef HAVE_CPLEX
-
-/*--------------------------------------------------------------------------*/
-
-template<>
-int MCFSolver< MCFCplex >::Solver_2_MCFClass_int( idx_type par ) const
-{
- static const std::array< int , 8 > _val = {
-  MCFClass::kMaxIter ,        // intMaxIter
-  -1 ,                        // intMaxThread
-  -1 ,                        // intEverykIt
-  -1 ,                        // intMaxSol
-  -1 ,                        // intLogVerb
-  -1 ,                        // intMaxDSol
-  MCFClass::kReopt ,          // intLastParCDAS
-  MCFCplex::kQPMethod
-  };
-
- return( _val[ par ] );
- }
-
-/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
-
-template<>
-int MCFSolver< MCFCplex >::Solver_2_MCFClass_dbl( idx_type par ) const
-{
- static const std::array< int , 12 > _val = {
-  MCFClass::kMaxTime ,       // dblMaxTime
-  -1 ,                       // dblEveryTTm
-  -1 ,                       // dblRelAcc
-  MCFClass::kEpsFlw ,        // dblAbsAcc
-  -1 ,                       // dblUpCutOff
-  -1 ,                       // dblLwCutOff
-  -1 ,                       // dblRAccSol
-  -1 ,                       // dblAAccSol
-  -1 ,                       // dblFAccSol
-  -1 ,                       // dblRAccDSol
-  MCFClass::kEpsCst ,        // dblAAccDSol
-  -1                         // dblFAccDSol
-  };
-
- return( _val[ par ] );
- }
-
-/*--------------------------------------------------------------------------*/
-
-template<>
-Solver::idx_type MCFSolver< MCFCplex >::get_num_int_par( void ) const {
- return( CDASolver::get_num_int_par() + 2 );
- }
-
-/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-template<>
-Solver::idx_type MCFSolver< MCFCplex >::get_num_dbl_par( void ) const { }
-
-----------------------------------------------------------------------------*/
-
-template<>
-int MCFSolver< MCFCplex >::get_dflt_int_par( idx_type par ) const {
- static const std::array< int , 2 > my_dflt_int_par = { MCFClass::kYes ,
-                                                        MCFClass::kYes };
- return( par >= intLastParCDAS ?
-         my_dflt_int_par[ par - intLastParCDAS ] :
-         CDASolver::get_dflt_int_par( par ) );
- }
-
-/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
- template<>
- double MCFSolver< MCFCplex >::get_dflt_dbl_par( idx_type par ) const { }
-
-----------------------------------------------------------------------------*/
-
-template<>
-Solver::idx_type MCFSolver< MCFCplex >::int_par_str2idx(
-					   const std::string & name ) const {
- if( name == "kReopt" )
-  return( intLastParCDAS );
- if( name == "kQPMethod" )
-  return( intLastParCDAS + 1 );
-
- return( CDASolver::int_par_str2idx( name ) );
- }
-
-/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-template<>
-Solver::idx_type MCFSolver< MCFCplex >::dbl_par_str2idx(
-                                         const std::string & name ) const { }
-
-----------------------------------------------------------------------------*/
-
-template<>
-const std::string & MCFSolver< MCFCplex >::int_par_idx2str( idx_type idx )
- const {
- static const std::array< std::string , 2 > my_int_pars_str = { "kReopt" ,
-                                                                "kQPMethod" };
- return( idx >= intLastParCDAS ?
-         my_int_pars_str[ idx - intLastParCDAS ] :
-         CDASolver::int_par_idx2str( idx ) );
- }
-
-/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
-
-template<>
-const std::string & MCFSolver< MCFCplex >::dbl_par_idx2str( idx_type idx )
- const { }
-*/
 
 #endif
 

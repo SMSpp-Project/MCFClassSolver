@@ -10,9 +10,10 @@
 #                                                                            #
 ##############################################################################
 
-# module name, and the tester of the tolerances
+# module name, and the testers of the tolerances and of the defaults
 NAME = MCFClassSolver_test
 TOLN = MCFClassSolver_tolerance_test
+DFLN = MCFClassSolver_defaults_test
 
 # basic directory
 DIR = .
@@ -40,22 +41,22 @@ default: release
 # debug target- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 debug: SW = $(SW_DEBUG)
-debug: $(DIR)/$(NAME) $(DIR)/$(TOLN)
+debug: $(DIR)/$(NAME) $(DIR)/$(TOLN) $(DIR)/$(DFLN)
 
 # debug_asan target - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 debug_asan: SW = $(SW_DEBUG_ASAN)
-debug_asan: $(DIR)/$(NAME) $(DIR)/$(TOLN)
+debug_asan: $(DIR)/$(NAME) $(DIR)/$(TOLN) $(DIR)/$(DFLN)
 
 # release target- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 release: SW = $(SW_RELEASE)
-release: $(DIR)/$(NAME) $(DIR)/$(TOLN)
+release: $(DIR)/$(NAME) $(DIR)/$(TOLN) $(DIR)/$(DFLN)
 
 # clean target- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 clean::
-	rm -f $(DIR)/*.o $(DIR)/*~ $(DIR)/$(NAME) $(DIR)/$(TOLN)
+	rm -f $(DIR)/*.o $(DIR)/*~ $(DIR)/$(NAME) $(DIR)/$(TOLN) $(DIR)/$(DFLN)
 
 # define & include the necessary modules- - - - - - - - - - - - - - - - - - -
 # if a module is not used in the current configuration, just comment out the
@@ -78,11 +79,18 @@ MOBJ =  $(MCFCSOBJ)
 # libraries
 MLIB =  $(MCFCSLIB)
 
-$(DIR)/$(NAME): $(MOBJ) $(DIR)/test.o
-	$(CC) -o $(DIR)/$(NAME) $(DIR)/test.o $(MOBJ) $(MLIB) $(SW)
+# test.cpp makes MCFSolver< MCFCplex > by itself, hence it links its plugin,
+# where there is one [see makefile of MCFClassSolver]
+MCFCSTPLG = $(if $(MCFCxOBJ),$(MCFCSPLG_MCFCplexSolver))
+
+$(DIR)/$(NAME): $(MOBJ) $(MCFCSTPLG) $(DIR)/test.o
+	$(CC) -o $(DIR)/$(NAME) $(DIR)/test.o $(MCFCSTPLG) $(MOBJ) $(MLIB) $(SW)
 
 $(DIR)/$(TOLN): $(MOBJ) $(DIR)/test_tolerance.o
 	$(CC) -o $(DIR)/$(TOLN) $(DIR)/test_tolerance.o $(MOBJ) $(MLIB) $(SW)
+
+$(DIR)/$(DFLN): $(MOBJ) $(DIR)/test_defaults.o
+	$(CC) -o $(DIR)/$(DFLN) $(DIR)/test_defaults.o $(MOBJ) $(MLIB) $(SW)
 
 # dependencies: every .o from its .cpp + every recursively included .h- - - -
 
@@ -100,6 +108,9 @@ $(DIR)/test.o: $(DIR)/test.cpp $(MH)
 	$(CC) -c $*.cpp -o $@ $(MINC) $(if $(MCFCxOBJ),,-DWHICH_MCF=2) $(SW)
 
 $(DIR)/test_tolerance.o: $(DIR)/test_tolerance.cpp $(MH)
+	$(CC) -c $*.cpp -o $@ $(MINC) $(SW)
+
+$(DIR)/test_defaults.o: $(DIR)/test_defaults.cpp $(MH)
 	$(CC) -c $*.cpp -o $@ $(MINC) $(SW)
 
 # distclean target- - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

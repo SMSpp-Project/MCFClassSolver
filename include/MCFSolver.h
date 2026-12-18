@@ -28,6 +28,10 @@
 /*------------------------------ INCLUDES ----------------------------------*/
 /*--------------------------------------------------------------------------*/
 
+#include <algorithm>
+
+#include <cmath>
+
 #include "CDASolver.h"
 
 #include "MCFBlock.h"
@@ -298,7 +302,13 @@ public:
  *
  * intLastParCDAS ==> kReopt             whether or not to reoptimize
  *
- * and any other parameter of specific :MCFClass following. This is done
+ * and any other parameter of specific :MCFClass following. The default of
+ * each of them, given by get_dflt_int_par(), is the value it has in the
+ * :MCFClass as constructed, which MCFSolver does not change: kReopt is kYes
+ * save for MCFSimplex, which is constructed with it kNo, its
+ * reoptimization not being trusted yet, and kAuction of RelaxIV is kNo,
+ * which is also the only value allowed if RelaxIV is compiled without the
+ * auction initialization. This is done
  * via the two const static arrays Solver_2_MCFClass_int and
  * Solver_2_MCFClass_dbl, with a negative entry meaning "there is no such
  * parameter in MCFSolver".
@@ -784,7 +794,7 @@ public:
 /*--------------------------------------------------------------------------*/
  
  [[nodiscard]] int get_dflt_int_par( idx_type par ) const override {
-  if( par == intLastParCDAS )
+  if( par == intLastParCDAS )  // as MCFClass is constructed
    return( MCFClass::kYes );
 
   return( CDASolver::get_dflt_int_par( par ) );
@@ -983,13 +993,26 @@ protected:
  /// loads the MCFBlock into the :MCFClass object
  /** Loads the MCFBlock into the :MCFClass object, its closed and deleted
   * arcs comprised: neither U nor C says them, since a closed arc is a fixed
-  * Variable and a deleted one has a NaN cost. */
+  * Variable and a deleted one has a NaN cost. LoadNet() takes finite costs
+  * only (a solver may not end on a NaN one, as CPLEX does not), hence a
+  * deleted arc is given cost 0 before it is deleted. */
 
  void load_net( MCFBlock * MCFB ) {
+  const auto & C = MCFB->get_C();
+  MCFBlock::Vec_CNumber C0;
+  if( std::any_of( C.begin() , C.end() ,
+		   []( auto c ) { return( std::isnan( c ) ); } ) ) {
+   C0 = C;
+   for( auto & c : C0 )
+    if( std::isnan( c ) )
+     c = 0;
+   }
+  const auto & CL = C0.empty() ? C : C0;
+
   MCFC::LoadNet( MCFB->get_MaxNNodes() , MCFB->get_MaxNArcs() ,
 		 MCFB->get_NNodes() , MCFB->get_NArcs() ,
 		 MCFB->get_U().empty() ? nullptr : MCFB->get_U().data() ,
-		 MCFB->get_C().empty() ? nullptr : MCFB->get_C().data() ,
+		 CL.empty() ? nullptr : CL.data() ,
 		 MCFB->get_B().empty() ? nullptr : MCFB->get_B().data() ,
 		 MCFB->get_SN().data() , MCFB->get_EN().data() );
   for( MCFBlock::Index i = 0 ; i < MCFB->get_NArcs() ; ++i )

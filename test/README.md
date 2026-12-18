@@ -30,6 +30,11 @@ such a solver stops and the test fails, and `MCFBSCfg-tol-dual.txt` then
 turns `MCFSimplex` to the dual simplex on the instance it has already
 loaded.
 
+`MCFClassSolver_defaults_test` (`test_defaults.cpp`) checks that the flags
+`kReopt` and `kAuction` of each `MCFSolver` in the factory declared as default
+are those of a fresh object, and that resetting it to the defaults
+(`set_ComputeConfig( nullptr )`) neither throws nor changes them.
+
 
 ## Authors
 

@@ -9,6 +9,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
+- the makefiles declare `MCFSolver< MCFCplex >` by `SMSppSOplugin` of the
+  core: wherever the objects of the module go in its shared library it is
+  the plugin `MCFCplexSolver`, the only binary that links CPLEX [see
+  `lib/makefile-shared` of SMS++]
+
+- with the shared libraries `MCFSolver< MCFCplex >` is in a plugin of its
+  own, `MCFCplexSolver` [see `smspp_backend()` in `SMSppModule.cmake` of
+  SMS++], the only binary that links CPLEX, through the library
+  `MCFClass::MCFCplex` that MCFClass now builds apart, which a program
+  loads when it asks the factory for it: the library of the module and the
+  programs that link it no longer need CPLEX; its code moved from
+  `src/MCFSolver.cpp` to `src/MCFCplexSolver.cpp`
+
 - the makefiles give the shared library of the module by default, a DLL on
   Windows, as CMake does, and its objects with `SMSppSTATIC` [see
   `lib/makefile-shared` of SMS++]
@@ -41,6 +54,25 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   returned `MCFCplex::kQPMethod + 1`, a parameter of `MCFClass` that is the
   same number only because `MCFClass` and `CDASolver` have 6 `int`
   parameters each before their first free value
+- `get_dflt_int_par()` of `MCFSolver< MCFSimplex >` gives `kReopt` as
+  `kNo`, the value of `MCFSimplex` as constructed, instead of `kYes`, which
+  turned the reoptimization on only when the parameters were reset to the
+  defaults; that of `MCFSolver< RelaxIV >` gives `kAuction` as `kNo`, as
+  `RelaxIV` is constructed, instead of `kYes`, which made a reset to the
+  defaults throw where `RelaxIV` has no auction initialization
+- `MCFClassSolver_test` of the CMake build makes `MCFSolver< MCFCplex >`
+  where MCFClass has `MCFCplex`, as the makefile build does: the test of
+  `HAVE_CPLEX`, a macro that is no variable of CMake, always gave
+  `MCFSolver< MCFSimplex >`; the tester includes the new
+  `MCFCplexSolver.h`, which declares the members that
+  `MCFSolver< MCFCplex >` specializes, so that it uses them and not the
+  generic ones
+
+- `MCFSolver` loads a deleted arc with cost 0, and then deletes it: the
+  NaN cost that `MCFBlock` gives it is no cost that `LoadNet()` takes, and
+  the network simplex of CPLEX did not end on it, so that an
+  `MCFSolver< MCFCplex >` attached to an `MCFBlock` with deleted arcs ran
+  forever
 
 - `MCFSolver::has_dual_direction()` returns `false`, as
   `get_dual_direction()` is not implemented and throws
