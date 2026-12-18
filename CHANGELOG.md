@@ -49,6 +49,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   next `set_Block()` on the same `MCFBlock` loads it from scratch rather
   than returning with the network loaded half-way
 
+- the interface of the C++20 module (`src/MCFClassSolver.cppm`) leaves out
+  `MCFCplexSolver.h`, which needs CPLEX, so that its check no longer fails
+  in a build without it
+
 - the Doxygen of `MCFSolver` says how `kNumCandList` and `kHotListSize`
   at 0 are chosen, and that the value of `kReopt` in force is that of the
   `:MCFClass` until it is set (`MCFSimplex` is constructed with `kNo`)
