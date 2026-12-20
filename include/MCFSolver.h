@@ -354,9 +354,23 @@ public:
    if( ( ! owned ) && ( ! MCFB->read_lock() ) )
     throw( std::logic_error( "cannot acquire read_lock on MCFBlock" ) );
 
-   // load the new MCFBlock into the :MCFClass object
+   // load the new MCFBlock into the :MCFClass object; if this throws
+   // (say, a std::bad_alloc), give the read_lock back and detach, so that
+   // the next set_Block() on the same MCFBlock loads it from scratch
+   // rather than finding it already set and returning
    f_eps_stale = true;  // [see scale_eps()]
-   load_net( MCFB );
+   try {
+    load_net( MCFB );
+    }
+   catch( ... ) {
+    if( ! owned )
+     MCFB->read_unlock();
+    try {
+     Solver::set_Block( nullptr );
+     }
+    catch( ... ) {}
+    throw;
+    }
    // TODO: PreProcess() changes the internal data of the MCFSolver using
    //       information about how the data of the MCF is *now*. If the data
    //       changes, some of the deductions (say, reducing the capacity but

@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MCFSolver::set_Block()` gives back the read lock of the `MCFBlock` and
+  detaches when loading it throws (e.g., a `std::bad_alloc`), so that the
+  next `set_Block()` on the same `MCFBlock` loads it from scratch rather
+  than returning with the network loaded half-way
+
 - the Doxygen of `MCFSolver` says how `kNumCandList` and `kHotListSize`
   at 0 are chosen, and that the value of `kReopt` in force is that of the
   `:MCFClass` until it is set (`MCFSimplex` is constructed with `kNo`)
