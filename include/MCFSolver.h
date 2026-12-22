@@ -396,6 +396,11 @@ public:
 
 /*--------------------------------------------------------------------------*/
 
+ using CDASolver::set_par;  // restore the hidden overloaded methods
+ using CDASolver::get_int_par;
+ using CDASolver::get_dbl_par;
+ using CDASolver::get_str_par;
+
  void set_par( idx_type par , int value ) override {
   auto idx = Solver_2_MCFClass_int( par );
   if( idx  >= 0 )

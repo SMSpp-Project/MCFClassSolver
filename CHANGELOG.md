@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MCFSolver` keeps in view all the `set_par()` and `get_*_par()` of its
+  base, by index and by name, which those it redefines hid when it is the
+  static type of the call (e.g., `set_par( "intMaxIter" , 5 )` did not
+  compile)
+
 - `MCFSolver::set_Block()` gives back the read lock of the `MCFBlock` and
   detaches when loading it throws (e.g., a `std::bad_alloc`), so that the
   next `set_Block()` on the same `MCFBlock` loads it from scratch rather
