@@ -451,31 +451,44 @@ public:
 
   lock();  // first of all, acquire self-lock
   
-  if( ! f_Block )           // there is no [MCFBlock] to solve
-   return( kBlockLocked );  // return error 
-
-  bool owned = f_Block->is_owned_by( f_id );       // check if already locked
-  if( ( ! owned ) && ( ! f_Block->read_lock() ) )  // if not try to read_lock
-   return( kBlockLocked );                         // return error on failure
-  
-  // while [read_]locked, process any outstanding Modification
-  process_outstanding_Modification();
-
-  // and give MCFClass the tolerances of the data of now
-  scale_eps();
-
-  if( ! f_dmx_file.empty() ) {  // if so required
-   // output the current instance (after the changes) to a DMX file
-   std::ofstream ProbFile( f_dmx_file , ios_base::out | ios_base::trunc );
-   if( ! ProbFile.is_open() )
-    throw( std::logic_error( "cannot open DMX file " + f_dmx_file ) );
-
-   WriteMCF( ProbFile );
-   ProbFile.close();
+  if( ! f_Block ) {         // there is no [MCFBlock] to solve
+   unlock();                // release self-lock
+   return( kBlockLocked );  // return error
    }
 
-  if( ! owned )             // if the [MCF]Block was actually read_locked
-   f_Block->read_unlock();  // read_unlock it
+  // read_lock the [MCF]Block, if not owned already
+  BlockLock lck( f_Block , f_id , true );
+  if( ! lck ) {             // on failure
+   unlock();                // release self-lock
+   return( kBlockLocked );  // return error
+   }
+
+  // the read_lock and the self-lock are given back, in this order, also if
+  // an exception comes first
+  try {
+   // while [read_]locked, process any outstanding Modification
+   process_outstanding_Modification();
+
+   // and give MCFClass the tolerances of the data of now
+   scale_eps();
+
+   if( ! f_dmx_file.empty() ) {  // if so required
+    // output the current instance (after the changes) to a DMX file
+    std::ofstream ProbFile( f_dmx_file , ios_base::out | ios_base::trunc );
+    if( ! ProbFile.is_open() )
+     throw( std::logic_error( "cannot open DMX file " + f_dmx_file ) );
+
+    WriteMCF( ProbFile );
+    ProbFile.close();
+    }
+   }
+  catch( ... ) {
+   lck.unlock();
+   unlock();
+   throw;
+   }
+
+  lck.unlock();  // read_unlock the [MCF]Block, if it was actually locked
 
   // ensure the timer exists (or reset it)
   this->MCFC::SetMCFTime();
