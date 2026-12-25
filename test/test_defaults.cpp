@@ -7,7 +7,9 @@
  * object, which are those of the :MCFClass, and that resetting it to its
  * factory defaults, i.e., set_ComputeConfig( nullptr ), neither throws nor
  * changes them. The parameters checked are the flags kReopt and kAuction,
- * where the MCFSolver has them.
+ * where the MCFSolver has them. Last, compute() of an MCFSolver with no
+ * Block, which returns kBlockLocked, has to give back the mutex of the
+ * Solver, which another thread then has to be able to take.
  *
  * The exit code is the number of failed checks.
  *
@@ -24,6 +26,7 @@
 #include <iostream>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "MCFSolver.h"
@@ -83,6 +86,18 @@ int main( void )
   catch( std::exception & e ) {
    check( false , name + ": the reset throws " + e.what() );
    }
+
+  // no Block: kBlockLocked, and the Solver is not left locked
+  check( s->compute() == Solver::kBlockLocked ,
+	 name + ": compute() with no Block does not return kBlockLocked" );
+  bool taken = false;
+  std::thread probe( [ & ]() {
+   taken = s->try_lock();
+   if( taken )
+    s->unlock();
+   } );
+  probe.join();
+  check( taken , name + ": compute() with no Block leaves it locked" );
   }
 
  check( tested > 0 , "no MCFSolver in the factory" );

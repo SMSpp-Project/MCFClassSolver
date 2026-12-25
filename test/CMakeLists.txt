@@ -73,7 +73,7 @@ endforeach ()
 
 # The flags kReopt and kAuction of each MCFSolver declared as default are those
 # of a fresh object, and resetting it to the defaults neither throws nor
-# changes them
+# changes them; compute() with no Block does not leave the Solver locked
 add_test(NAME ${modName}_defaults_test COMMAND ${modName}_defaults_test)
 
 # ----- the label of this module's tests ------------------------------------ #
