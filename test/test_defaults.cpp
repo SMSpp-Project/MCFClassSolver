@@ -7,7 +7,9 @@
  * object, which are those of the :MCFClass, and that resetting it to its
  * factory defaults, i.e., set_ComputeConfig( nullptr ), neither throws nor
  * changes them. The parameters checked are the flags kReopt and kAuction,
- * where the MCFSolver has them. Last, compute() of an MCFSolver with no
+ * where the MCFSolver has them, and intMaxThread; MCFSolver< MCFCplex >,
+ * which passes intMaxThread to CPLEX, has to give back the value it is set
+ * to before the reset. Last, compute() of an MCFSolver with no
  * Block, which returns kBlockLocked, has to give back the mutex of the
  * Solver, which another thread then has to be able to take.
  *
@@ -62,7 +64,7 @@ int main( void )
   ++tested;
   std::unique_ptr< Solver > s( Solver::new_Solver( name ) );
   // the parameters of MCFSolver that are a flag of the :MCFClass
-  std::vector< Solver::idx_type > pars;
+  std::vector< Solver::idx_type > pars = { Solver::intMaxThread };
   for( const auto pn : { "kReopt" , "kAuction" } ) {
    const auto p = s->int_par_str2idx( pn );
    if( ( p >= Solver::idx_type( CDASolver::intLastParCDAS ) ) &&
@@ -75,6 +77,14 @@ int main( void )
 	  name + ": " + s->int_par_idx2str( p ) + " is " +
 	  std::to_string( s->get_int_par( p ) ) + ", declared " +
 	  std::to_string( s->get_dflt_int_par( p ) ) );
+
+  // the number of threads of CPLEX
+  if( name == "MCFSolver<MCFCplex>" ) {
+   s->set_par( Solver::intMaxThread , 2 );
+   check( s->get_int_par( Solver::intMaxThread ) == 2 ,
+	  name + ": intMaxThread set to 2 is " +
+	  std::to_string( s->get_int_par( Solver::intMaxThread ) ) );
+   }
 
   try {
    s->set_ComputeConfig( nullptr );

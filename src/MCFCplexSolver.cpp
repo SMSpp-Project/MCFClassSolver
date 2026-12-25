@@ -47,7 +47,7 @@ int MCFSolver< MCFCplex >::Solver_2_MCFClass_int( idx_type par ) const
 {
  static const std::array< int , 8 > _val = {
   MCFClass::kMaxIter ,        // intMaxIter
-  -1 ,                        // intMaxThread
+  CPXPARAM_Threads ,          // intMaxThread
   -1 ,                        // intEverykIt
   -1 ,                        // intMaxSol
   -1 ,                        // intLogVerb
@@ -98,11 +98,40 @@ Solver::idx_type MCFSolver< MCFCplex >::get_num_dbl_par( void ) const { }
 
 template<>
 int MCFSolver< MCFCplex >::get_dflt_int_par( idx_type par ) const {
+ if( par == intMaxThread ) {  // the default of CPLEX
+  int val = 0;
+  CPXinfointparam( GetCplexEnv() , CPXPARAM_Threads , & val , nullptr ,
+		   nullptr );
+  return( val );
+  }
+
  static const std::array< int , 2 > my_dflt_int_par = { MCFClass::kYes ,
                                                         MCFClass::kYes };
  return( par >= intLastParCDAS ?
          my_dflt_int_par[ par - intLastParCDAS ] :
          CDASolver::get_dflt_int_par( par ) );
+ }
+
+/*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -*/
+
+template<>
+int MCFSolver< MCFCplex >::get_int_par( idx_type par ) const {
+ // MCFCplex::SetPar() passes CPXPARAM_Threads to CPLEX, which
+ // MCFCplex::GetPar() does not know, hence it is read from CPLEX
+ if( par == intMaxThread ) {
+  int val = 0;
+  CPXgetintparam( GetCplexEnv() , CPXPARAM_Threads , & val );
+  return( val );
+  }
+
+ auto idx = Solver_2_MCFClass_int( par );
+ if( idx >= 0 ) {
+  int val;
+  GetPar( idx , val );
+  return( val );
+  }
+
+ return( get_dflt_int_par( par ) );
  }
 
 /*- - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -

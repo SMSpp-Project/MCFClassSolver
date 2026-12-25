@@ -6,7 +6,10 @@
  * MCFCplex, which declares the members that MCFCplexSolver.cpp specializes:
  * whoever makes an MCFSolver< MCFCplex > by itself, rather than by the
  * factory, includes it, so that it uses those and not the generic ones of
- * MCFSolver.h.
+ * MCFSolver.h. Its intMaxThread is CPXPARAM_Threads of CPLEX, with the
+ * same meaning as in SMS++ (1 the calling thread only, k at most k threads
+ * including it, 0 as many as CPLEX sees fit), and its default is that of
+ * CPLEX.
  *
  * \author Antonio Frangioni \n
  *         Dipartimento di Informatica \n
@@ -58,6 +61,10 @@ MCFSolver< MCFClass_di_unipi_it::MCFCplex >::get_num_int_par( void ) const;
 
 template<>
 int MCFSolver< MCFClass_di_unipi_it::MCFCplex >::get_dflt_int_par(
+						      idx_type par ) const;
+
+template<>
+int MCFSolver< MCFClass_di_unipi_it::MCFCplex >::get_int_par(
 						      idx_type par ) const;
 
 template<>

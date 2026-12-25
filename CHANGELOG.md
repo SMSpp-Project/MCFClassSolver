@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- `MCFSolver< MCFCplex >` passes `intMaxThread` to CPLEX as
+  `CPXPARAM_Threads`, whose default (0, as many threads as CPLEX sees fit)
+  it takes, as `CPXMILPSolver` does; before, it ignored it, and CPLEX
+  always ran with its default
+
 - `MCFSolver::compute()` gives back its own lock when there is no `Block`
   or it cannot be read-locked, which it kept, and the read-lock of the
   `MCFBlock` and its own lock also when processing the `Modification` or
