@@ -44,6 +44,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- MCFClass at the fix of `MCFSimplex` on the platforms where `char` is
+  unsigned (arm64 Linux): the states of the arcs, negative, are kept in a
+  `signed char`, so that the arcs are no longer taken for basic or at a
+  bound they are not at
+
 - `MCFSolver< MCFCplex >` passes `intMaxThread` to CPLEX as
   `CPXPARAM_Threads`, whose default (0, as many threads as CPLEX sees fit)
   it takes, as `CPXMILPSolver` does; before, it ignored it, and CPLEX
