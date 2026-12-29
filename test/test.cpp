@@ -82,7 +82,7 @@
 
 #elif WHICH_MCF == 1
 
- #include "MCFCplex.h"
+ #include "MCFCplexSolver.h"  // MCFCplex, and the members of its MCFSolver
  #define MCFC MCFCplex
 
 #elif WHICH_MCF == 2

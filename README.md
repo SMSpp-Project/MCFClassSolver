@@ -23,6 +23,14 @@ factory for each `:MCFClass` selected through the corresponding `HAVE_*` macro
 made in [CMakeLists.txt](CMakeLists.txt) for the CMake build and in the
 `MCFClssSlvr` macro of the [makefile](makefile) for the makefile build. The
 chosen `:MCFClass` must of course have been compiled into the MCFClass library.
+`MCFSolver< MCFCplex >` is defined if MCFClass has `MCFCplex`, in
+[MCFCplexSolver.cpp](src/MCFCplexSolver.cpp): with the shared libraries of
+CMake it is in a plugin of its own, `MCFCplexSolver`, the only binary that
+links CPLEX (through `MCFClass::MCFCplex`), loaded when a program asks the
+factory for it, and so it is with the makefiles where the objects of the
+module go in its shared library; with the static libraries, and with the
+makefiles of a program that links the objects of the module as they are,
+it is linked with the module, and so is CPLEX.
 
 
 ## Getting started

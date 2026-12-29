@@ -71,11 +71,9 @@ else ()
 endif ()
 
 # uncomment all of the following for which the corresponding
-# MCFSolver< :MCFClass > must be defined
+# MCFSolver< :MCFClass > must be defined; MCFSolver< MCFCplex > is defined
+# if MCFClass has MCFCplex [see Backends below]
 add_compile_definitions(HAVE_RELAX)
-if (MCFClass_USE_CPLEX)
-    add_compile_definitions(HAVE_CPLEX)
-endif ()
 add_compile_definitions(HAVE_MFSMX)
 add_compile_definitions(HAVE_SPTRE)
 
@@ -151,6 +149,19 @@ target_link_libraries(${modName} PUBLIC
 # the library with this notation.
 add_library(${modNamespace}::${modName} ALIAS ${modName})
 
+# ----- Backends ------------------------------------------------------------ #
+# MCFSolver< MCFCplex >, the only class that needs CPLEX, is a plugin of its
+# own with the shared libraries, which a program loads when it asks the
+# factory for it, and is in the library with the static ones [see
+# smspp_backend() in SMSppModule.cmake of SMS++].
+if (TARGET MCFClass::MCFCplex)
+    message(STATUS "MCFClassSolver: MCFCplex found, configuring "
+                   "MCFSolver<MCFCplex>")
+    smspp_backend(${modName} MCFCplexSolver _bk)
+    target_sources(${_bk} PRIVATE src/MCFCplexSolver.cpp)
+    target_link_libraries(${_bk} PUBLIC MCFClass::MCFCplex)
+endif ()
+
 # ----- C++20 module -------------------------------------------------------- #
 # The module smspp.mcfclasssolver (src/MCFClassSolver.cppm) exports the names
 # of the headers and re-exports smspp.mcfblock; like the module smspp of the
@@ -201,7 +212,9 @@ endif ()
 
 # ----- Subdirectories ------------------------------------------------------ #
 if (BUILD_TESTING)
-    if (NOT HAVE_CPLEX)
+    # the tester makes MCFSolver< MCFCplex > if MCFClass has MCFCplex, and
+    # MCFSolver< MCFSimplex > otherwise
+    if (NOT TARGET MCFClass::MCFCplex)
         add_compile_definitions(WHICH_MCF=2) # i.e., use MCFSimplex class
     endif ()
     add_subdirectory(test)

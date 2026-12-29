@@ -28,6 +28,10 @@
 /*------------------------------ INCLUDES ----------------------------------*/
 /*--------------------------------------------------------------------------*/
 
+#include <algorithm>
+
+#include <cmath>
+
 #include "CDASolver.h"
 
 #include "MCFBlock.h"
@@ -65,7 +69,66 @@ namespace SMSpp_di_unipi_it
  * This is only a relatively thin wrapper class around solvers under the
  * MCFClass interface. To avoid a pointer to an internal object, the class is
  * template over the underlying :MCFClass object, which implies that most of
- * the code is in the header file. */
+ * the code is in the header file. The interface, and the reoptimization
+ * after a change of the costs that kReopt asks for, are those of A.
+ * Frangioni, A. Manca, "A computational study of cost reoptimization for
+ * min-cost flow problems", INFORMS Journal on Computing 18(1), 61-70, 2006,
+ * doi:10.1287/ijoc.1040.0081. The MCFSolver< MCFC > registered in the
+ * factory, each if the module is built with its :MCFClass, are
+ *
+ * - MCFSolver< MCFSimplex >: the primal and dual network simplex methods,
+ *   with the extra int parameters kAlgPrimal [MCFClass::kYes], kYes for
+ *   the primal network simplex and kNo for the dual one, kAlgPricing
+ *   [MCFSimplex::kCandidateListPivot], the pricing rule (kDantzig = 0, the
+ *   most violated dual constraint, only with the primal simplex,
+ *   kFirstEligibleArc = 1, the first eligible arc in round-robin, and
+ *   kCandidateListPivot = 2, the candidate list rule), kNumCandList [0] and
+ *   kHotListSize [0], the number of candidate lists and the size of the hot
+ *   list of the latter, 0 meaning that MCFSimplex chooses them by the number
+ *   of arcs for the primal simplex (below 10000, up to 100000, above) and
+ *   by that of nodes for the dual one (below 10000 or not);
+ *
+ * - MCFSolver< RelaxIV >: the relaxation method of D.P. Bertsekas, P.
+ *   Tseng, "Relaxation methods for minimum cost ordinary and generalized
+ *   network flow problems", Operations Research 36(1), 93-114, 1988,
+ *   doi:10.1287/opre.36.1.93, in the RELAX-IV code of D.P. Bertsekas, P.
+ *   Tseng, MIT LIDS report P-2276, 1994, with the extra int parameter
+ *   kAuction [MCFClass::kYes], kYes for the auction / shortest paths
+ *   initialization and kNo for the one by single-node relaxation iterations;
+ *   kYes is accepted only if RelaxIV is compiled with AUCTION == 1, as
+ *   RelaxIV::SetPar() throws otherwise;
+ *
+ * - MCFSolver< CS2 >: the cost scaling push-relabel method of A.V.
+ *   Goldberg, "An efficient implementation of a scaling minimum-cost flow
+ *   algorithm", Journal of Algorithms 22(1), 1-29, 1997,
+ *   doi:10.1006/jagm.1995.0805, with no extra parameter;
+ *
+ * - MCFSolver< MCFZIB >: the network simplex method of A. Löbel, "Solving
+ *   large-scale real-world minimum-cost flow problems by a network simplex
+ *   method", ZIB preprint SC-96-07, 1996, with no extra parameter;
+ *
+ * - MCFSolver< MCFCplex >: the network simplex method of CPLEX, with the
+ *   extra int parameter kQPMethod [MCFClass::kYes, i.e., 1], the algorithm
+ *   of CPLEX for a quadratic MCF (MCFCplex::QPMethod: 0 automatic, 1 primal
+ *   simplex, 2 dual simplex, 3 network simplex, 4 barrier);
+ *
+ * - MCFSolver< SPTree >: the shortest path tree algorithms, for the
+ *   uncapacitated MCF with one source node, with the extra int parameter
+ *   kNegCycl
+ *   [SPTree::kNoNegCst], what the costs may give: no negative cost
+ *   (kNoNegCst), negative costs but no negative cycle (kNoNegCycl), or
+ *   possibly a negative cycle (kMayNegCycl), the only value with which a
+ *   negative cycle is found and reported as kUnbounded.
+ *
+ * All of them have the int parameter kReopt [MCFClass::kYes], kYes for
+ * starting the next compute() from the last optimal solution and kNo for
+ * starting from scratch; however, the value in force is that of the
+ * :MCFClass until kReopt is set, by set_par() or by a ComputeConfig that
+ * lists it or has f_diff == false, and MCFSimplex is constructed with kNo.
+ * They also have the string parameter strDMXFile [""], the name of a file
+ * to which compute() writes the instance in DIMACS format before solving
+ * it (nothing if empty). The tolerances are described in "Other
+ * initializations" below. */
 
 template< typename MCFC >
 class MCFSolver : public CDASolver , private MCFC {
@@ -239,7 +302,13 @@ public:
  *
  * intLastParCDAS ==> kReopt             whether or not to reoptimize
  *
- * and any other parameter of specific :MCFClass following. This is done
+ * and any other parameter of specific :MCFClass following. The default of
+ * each of them, given by get_dflt_int_par(), is the value it has in the
+ * :MCFClass as constructed, which MCFSolver does not change: kReopt is kYes
+ * save for MCFSimplex, which is constructed with it kNo, its
+ * reoptimization not being trusted yet, and kAuction of RelaxIV is kNo,
+ * which is also the only value allowed if RelaxIV is compiled without the
+ * auction initialization. This is done
  * via the two const static arrays Solver_2_MCFClass_int and
  * Solver_2_MCFClass_dbl, with a negative entry meaning "there is no such
  * parameter in MCFSolver".
@@ -285,9 +354,23 @@ public:
    if( ( ! owned ) && ( ! MCFB->read_lock() ) )
     throw( std::logic_error( "cannot acquire read_lock on MCFBlock" ) );
 
-   // load the new MCFBlock into the :MCFClass object
+   // load the new MCFBlock into the :MCFClass object; if this throws
+   // (say, a std::bad_alloc), give the read_lock back and detach, so that
+   // the next set_Block() on the same MCFBlock loads it from scratch
+   // rather than finding it already set and returning
    f_eps_stale = true;  // [see scale_eps()]
-   load_net( MCFB );
+   try {
+    load_net( MCFB );
+    }
+   catch( ... ) {
+    if( ! owned )
+     MCFB->read_unlock();
+    try {
+     Solver::set_Block( nullptr );
+     }
+    catch( ... ) {}
+    throw;
+    }
    // TODO: PreProcess() changes the internal data of the MCFSolver using
    //       information about how the data of the MCF is *now*. If the data
    //       changes, some of the deductions (say, reducing the capacity but
@@ -312,6 +395,11 @@ public:
  // virtual void set_log( std::ostream *log_stream = nullptr ) override;
 
 /*--------------------------------------------------------------------------*/
+
+ using CDASolver::set_par;  // restore the hidden overloaded methods
+ using CDASolver::get_int_par;
+ using CDASolver::get_dbl_par;
+ using CDASolver::get_str_par;
 
  void set_par( idx_type par , int value ) override {
   auto idx = Solver_2_MCFClass_int( par );
@@ -363,31 +451,44 @@ public:
 
   lock();  // first of all, acquire self-lock
   
-  if( ! f_Block )           // there is no [MCFBlock] to solve
-   return( kBlockLocked );  // return error 
-
-  bool owned = f_Block->is_owned_by( f_id );       // check if already locked
-  if( ( ! owned ) && ( ! f_Block->read_lock() ) )  // if not try to read_lock
-   return( kBlockLocked );                         // return error on failure
-  
-  // while [read_]locked, process any outstanding Modification
-  process_outstanding_Modification();
-
-  // and give MCFClass the tolerances of the data of now
-  scale_eps();
-
-  if( ! f_dmx_file.empty() ) {  // if so required
-   // output the current instance (after the changes) to a DMX file
-   std::ofstream ProbFile( f_dmx_file , ios_base::out | ios_base::trunc );
-   if( ! ProbFile.is_open() )
-    throw( std::logic_error( "cannot open DMX file " + f_dmx_file ) );
-
-   WriteMCF( ProbFile );
-   ProbFile.close();
+  if( ! f_Block ) {         // there is no [MCFBlock] to solve
+   unlock();                // release self-lock
+   return( kBlockLocked );  // return error
    }
 
-  if( ! owned )             // if the [MCF]Block was actually read_locked
-   f_Block->read_unlock();  // read_unlock it
+  // read_lock the [MCF]Block, if not owned already
+  BlockLock lck( f_Block , f_id , true );
+  if( ! lck ) {             // on failure
+   unlock();                // release self-lock
+   return( kBlockLocked );  // return error
+   }
+
+  // the read_lock and the self-lock are given back, in this order, also if
+  // an exception comes first
+  try {
+   // while [read_]locked, process any outstanding Modification
+   process_outstanding_Modification();
+
+   // and give MCFClass the tolerances of the data of now
+   scale_eps();
+
+   if( ! f_dmx_file.empty() ) {  // if so required
+    // output the current instance (after the changes) to a DMX file
+    std::ofstream ProbFile( f_dmx_file , ios_base::out | ios_base::trunc );
+    if( ! ProbFile.is_open() )
+     throw( std::logic_error( "cannot open DMX file " + f_dmx_file ) );
+
+    WriteMCF( ProbFile );
+    ProbFile.close();
+    }
+   }
+  catch( ... ) {
+   lck.unlock();
+   unlock();
+   throw;
+   }
+
+  lck.unlock();  // read_unlock the [MCF]Block, if it was actually locked
 
   // ensure the timer exists (or reset it)
   this->MCFC::SetMCFTime();
@@ -739,7 +840,7 @@ public:
 /*--------------------------------------------------------------------------*/
  
  [[nodiscard]] int get_dflt_int_par( idx_type par ) const override {
-  if( par == intLastParCDAS )
+  if( par == intLastParCDAS )  // as MCFClass is constructed
    return( MCFClass::kYes );
 
   return( CDASolver::get_dflt_int_par( par ) );
@@ -938,13 +1039,26 @@ protected:
  /// loads the MCFBlock into the :MCFClass object
  /** Loads the MCFBlock into the :MCFClass object, its closed and deleted
   * arcs comprised: neither U nor C says them, since a closed arc is a fixed
-  * Variable and a deleted one has a NaN cost. */
+  * Variable and a deleted one has a NaN cost. LoadNet() takes finite costs
+  * only (a solver may not end on a NaN one, as CPLEX does not), hence a
+  * deleted arc is given cost 0 before it is deleted. */
 
  void load_net( MCFBlock * MCFB ) {
+  const auto & C = MCFB->get_C();
+  MCFBlock::Vec_CNumber C0;
+  if( std::any_of( C.begin() , C.end() ,
+		   []( auto c ) { return( std::isnan( c ) ); } ) ) {
+   C0 = C;
+   for( auto & c : C0 )
+    if( std::isnan( c ) )
+     c = 0;
+   }
+  const auto & CL = C0.empty() ? C : C0;
+
   MCFC::LoadNet( MCFB->get_MaxNNodes() , MCFB->get_MaxNArcs() ,
 		 MCFB->get_NNodes() , MCFB->get_NArcs() ,
 		 MCFB->get_U().empty() ? nullptr : MCFB->get_U().data() ,
-		 MCFB->get_C().empty() ? nullptr : MCFB->get_C().data() ,
+		 CL.empty() ? nullptr : CL.data() ,
 		 MCFB->get_B().empty() ? nullptr : MCFB->get_B().data() ,
 		 MCFB->get_SN().data() , MCFB->get_EN().data() );
   for( MCFBlock::Index i = 0 ; i < MCFB->get_NArcs() ; ++i )

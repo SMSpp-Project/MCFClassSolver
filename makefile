@@ -43,15 +43,24 @@
 # define the set of MCFSolver< :MCFClass > that will be available by
 # uncommenting the -DHAVE_* below corresponding to the :MCFClass; see
 # MCFSolver.h for details. note that, obviously, the :MCFClass selected
-# here must have been compiled in the MCFClass library, as MCFCplex is only
-# if CPLEX is there [see lib/makefile of MCFClass]
-MCFClssSlvr = -DHAVE_MFSMX $(if $(MCFCxOBJ),-DHAVE_CPLEX) -DHAVE_RELAX \
-	-DHAVE_SPTRE
+# here must have been compiled in the MCFClass library [see lib/makefile of
+# MCFClass]; MCFSolver< MCFCplex > is in MCFCplexSolver.o (below)
+MCFClssSlvr = -DHAVE_MFSMX -DHAVE_RELAX -DHAVE_SPTRE
 # -DHAVE_CSCL2 -DHAVE_MFZIB
 
 # macros to be exported - - - - - - - - - - - - - - - - - - - - - - - - - - -
 
 MCFCSOBJ = $(MCFCSSDR)/obj/MCFSolver.o
+
+# MCFSolver< MCFCplex > is in $(MCFCSOBJ) if MCFCplex is in the MCFClass
+# library, which then has CPLEX in $(libMCFClLIB), and where the library of
+# the module is made it goes in a plugin of its own instead, the only one
+# linked to CPLEX [see SMSppSOplugin in makefile-shared of SMS++]
+MCFCSPLGLIB =
+ifneq ($(MCFCxOBJ),)
+$(eval $(call SMSppSOplugin,MCFCS,$(MCFCSSDR),MCFCplexSolver, \
+	$(MCFCSSDR)/obj/MCFCplexSolver.o,$(libCPLEXLIB)))
+endif
 
 MCFCSINC = -I$(MCFCSSDR)/include
 
@@ -74,5 +83,11 @@ $(MCFCSSDR)/obj/MCFSolver.o: $(MCFCSSDR)/src/MCFSolver.cpp $(MCFCSH) \
 	$(MCFBkH) $(SMS++OBJ) $(libMCFClOBJ)
 	$(CC) -c $(MCFCSSDR)/src/MCFSolver.cpp -o $@ \
 	$(MCFCSINC) $(MCFBkINC) $(SMS++INC) $(libMCFClINC) $(MCFClssSlvr) $(SW)
+
+$(MCFCSSDR)/obj/MCFCplexSolver.o: $(MCFCSSDR)/src/MCFCplexSolver.cpp \
+	$(MCFCSSDR)/include/MCFCplexSolver.h $(MCFCSH) $(MCFBkH) $(SMS++OBJ) \
+	$(libMCFClOBJ)
+	$(CC) -c $(MCFCSSDR)/src/MCFCplexSolver.cpp -o $@ \
+	$(MCFCSINC) $(MCFBkINC) $(SMS++INC) $(libMCFClINC) $(SW)
 
 ########################## End of makefile ###################################
